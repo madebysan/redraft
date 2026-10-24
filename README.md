@@ -15,7 +15,7 @@ Select text in any app, type what to change, and it's replaced in place.</p>
 
 <p><a href="https://github.com/madebysan/redraft/releases/latest">Download Redraft</a></p>
 
-![Redraft's capsule: one field that asks what should change](assets/screenshots/capsule.png)
+![Redraft rewriting selected text in Mail, Chat and Notes, and writing a new email line from an empty cursor](assets/demo.gif)
 
 Redraft is a menu bar app for fixing grammar, rewriting, translating and summarizing text where you already write, with no chat window to copy back from.
 
