@@ -12,7 +12,7 @@ All notable changes to Redraft (formerly Companion) are documented here.
 
 ### Changed
 
-- New app icon: an owl in reading glasses holding a page with an orange line, matching the menu bar owl. It replaces the white document icon in the Dock, Finder and App Store.
+- New app icon: an owl in reading glasses holding a page with an orange line, matching the menu bar owl. It replaces the white document icon in the Dock and Finder.
 
 ## [0.5.8] - 2026-10-21
 
@@ -43,10 +43,6 @@ All notable changes to Redraft (formerly Companion) are documented here.
 - About shows the real app icon and a current tagline.
 
 ## [0.5.4] - 2026-10-17
-
-### Added
-
-- A Mac App Store edition, built from the same code. It runs in the App Sandbox, so it checks the selection by copying it again before pasting instead of using the Accessibility API, asks once per cloud provider before sending any text, keeps its keys in its own Keychain entry, and gets updates from the App Store instead of Sparkle. The DMG edition is unchanged.
 
 ### Changed
 

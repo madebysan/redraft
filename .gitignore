@@ -1,5 +1,4 @@
 .build/
-.build-appstore/
 build/
 .swiftpm/
 dist/
@@ -33,3 +32,6 @@ _archived/
 *.app/
 *.dSYM/
 *.xcarchive/
+
+# Vercel project link for site/
+.vercel/

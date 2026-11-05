@@ -111,9 +111,6 @@ final class TextGrabber {
     }
 
     private func selectedTextBounds(from element: AXUIElement) -> CGRect? {
-        #if APP_STORE
-        return nil
-        #else
         var rangeValue: CFTypeRef?
         guard AXUIElementCopyAttributeValue(
             element,
@@ -170,7 +167,6 @@ final class TextGrabber {
             return nil
         }
         return rect
-        #endif
     }
 
     func cancelPaletteSession() {
@@ -255,20 +251,6 @@ final class TextGrabber {
                 logger.error("Generation failed request=\(requestID.uuidString, privacy: .public) elapsed_ms=\(Int(elapsed * 1000)): \(error.localizedDescription)")
                 await MainActor.run {
                     guard self.activeRequestID == requestID else { return }
-                    #if APP_STORE
-                    if case RewriteDispatcher.DispatchError.needsCloudConsent(let provider) = error {
-                        if self.askCloudConsent(provider) {
-                            UserSettings.shared.grantCloudConsent(for: provider)
-                            self.runPaletteRewrite(title: title, historyLabel: historyLabel, images: images, request: request)
-                        } else {
-                            self.cancelPaletteSession()
-                            CommandPaletteWindowController.shared.showError(
-                                "Nothing was sent. To keep text on this Mac, choose Local in Settings."
-                            )
-                        }
-                        return
-                    }
-                    #endif
                     if case CompletionError.incomplete(let partial) = error, !partial.isEmpty {
                         self.handOffToClipboard(partial, reason: "The model stopped early. The partial result is copied; paste it with ⌘V.")
                         return
@@ -289,26 +271,6 @@ final class TextGrabber {
             }
         }
     }
-
-    #if APP_STORE
-    // Asked once per provider, before any text leaves the Mac (App Store guideline 5.1.2(i)).
-    private func askCloudConsent(_ provider: UserSettings.Provider) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = "Send text to \(provider.companyName)?"
-        alert.informativeText = """
-            To rewrite, Redraft sends the selected text and your instruction to \(provider.companyName), \
-            the AI provider you chose, using your own API key. \(provider.companyName)'s privacy policy applies \
-            to that text. If you add "use web search", it also searches the web for you.
-
-            Redraft has no server and collects nothing. Results stay in History on this Mac. \
-            You can switch to a local model in Settings at any time.
-            """
-        alert.addButton(withTitle: "Allow")
-        alert.addButton(withTitle: "Don't Allow")
-        NSApp.activate(ignoringOtherApps: true)
-        return alert.runModal() == .alertFirstButtonReturn
-    }
-    #endif
 
     private func recordHistory(result: String, actionLabel: String, provider: UserSettings.Provider,
         model: String, selectedWordCount: Int, imageFileNames: [String], requestDurationSeconds: Double,
@@ -355,28 +317,12 @@ final class TextGrabber {
                 self.handOffToClipboard(rewritten, reason: Self.couldNotReturnReason)
                 return
             }
-            #if APP_STORE
-            // Sandboxed: no Accessibility API, so copy the selection again and compare.
-            guard Permissions.isGranted else {
-                self.handOffToClipboard(rewritten, reason: Self.cannotReplaceReason)
-                return
-            }
-            self.selectionStillMatchesByCopying(session.selectedText, pasteboard: pasteboard) { matches in
-                guard self.activeRequestID == pasteID else { return }
-                guard matches else {
-                    self.handOffToClipboard(rewritten, reason: Self.selectionChangedReason)
-                    return
-                }
-                self.pasteNow(rewritten, pasteboard: pasteboard, pasteID: pasteID, isGenerating: isGenerating)
-            }
-            #else
             guard Permissions.isGranted,
                   session.selectionSnapshot?.stillMatches(processID: sourceApp.processIdentifier, selectedText: session.selectedText) == true else {
                 self.handOffToClipboard(rewritten, reason: Self.cannotReplaceReason)
                 return
             }
             self.pasteNow(rewritten, pasteboard: pasteboard, pasteID: pasteID, isGenerating: isGenerating)
-            #endif
         }
     }
 
@@ -403,24 +349,6 @@ final class TextGrabber {
         }
     }
 
-    #if APP_STORE
-    // ⌘C again just before pasting. A match means the same text is still selected; when
-    // nothing was selected, the clipboard must stay unchanged (nothing selected now either).
-    private func selectionStillMatchesByCopying(_ expected: String, pasteboard: NSPasteboard,
-                                                completion: @escaping (Bool) -> Void) {
-        let before = pasteboard.changeCount
-        simulateKeyPress(keyCode: UInt16(kVK_ANSI_C), modifiers: .maskCommand)
-        pollClipboardChange(pasteboard: pasteboard, expected: before, attempts: 10, interval: 0.05) { changed in
-            if expected.isEmpty {
-                completion(!changed)
-            } else {
-                completion(changed && pasteboard.string(forType: .string) == expected)
-            }
-        }
-    }
-
-    private static let selectionChangedReason = "The selection changed, so Redraft didn't replace it. The result is copied; paste it with ⌘V."
-    #endif
 
     private static let cannotReplaceReason = "This app doesn't let Redraft replace the selection. The result is copied; paste it with ⌘V."
 

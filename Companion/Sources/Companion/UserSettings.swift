@@ -8,12 +8,7 @@ final class UserSettings {
     private let credentials: CredentialStore
     private(set) var credentialStorageError: String?
     private(set) var writingMigrationError: String?
-    // The store edition keeps its own keys, so it never asks for the DMG edition's Keychain items.
-    #if APP_STORE
-    static let keychainService = "com.santiagoalonso.redraft.providers"
-    #else
     static let keychainService = "com.santiagoalonso.companion.providers"
-    #endif
     private static let legacyCompanionV2BundleID = "com.santiagoalonso.companion.v2"
     private static let legacyRewriteBundleID = "com.santiagoalonso.rewrite"
 
@@ -101,18 +96,6 @@ final class UserSettings {
             case .deepSeek: return "DeepSeek (Cloud)"
             case .fal: return "fal / OpenRouter (Remote)"
             case .openRouter: return "OpenRouter (Cloud)"
-            }
-        }
-
-        // The company that receives the text, for the consent prompt.
-        var companyName: String {
-            switch self {
-            case .openAI: return "OpenAI"
-            case .claude: return "Anthropic"
-            case .lmStudio: return "LM Studio on your Mac"
-            case .deepSeek: return "DeepSeek"
-            case .fal: return "fal"
-            case .openRouter: return "OpenRouter"
             }
         }
 
@@ -1024,18 +1007,6 @@ final class UserSettings {
     var hasCompletedOnboarding: Bool {
         get { defaults.bool(forKey: Keys.hasCompletedOnboarding) }
         set { defaults.set(newValue, forKey: Keys.hasCompletedOnboarding) }
-    }
-
-    // App Store guideline 5.1.2(i): explicit permission before text goes to a third-party AI
-    // provider. Asked once per provider; local models never leave the Mac.
-    func hasCloudConsent(for provider: Provider) -> Bool {
-        provider == .lmStudio || (defaults.stringArray(forKey: "cloudConsentProviders") ?? []).contains(provider.rawValue)
-    }
-
-    func grantCloudConsent(for provider: Provider) {
-        var granted = Set(defaults.stringArray(forKey: "cloudConsentProviders") ?? [])
-        granted.insert(provider.rawValue)
-        defaults.set(granted.sorted(), forKey: "cloudConsentProviders")
     }
 
     var launchAtLogin: Bool {
