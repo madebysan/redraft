@@ -214,15 +214,22 @@ final class ModelsSettingsPane: NSObject, NSTextFieldDelegate {
         if localStatusLabel.stringValue.isEmpty {
             setLocalStatus(models.isEmpty ? "Not connected yet." : "\(models.count) model\(models.count == 1 ? "" : "s") known.", tone: .neutral)
         }
+        syncFallback()
+        serverField.stringValue = settings.lmStudioBaseURL
+    }
+
+    private func syncFallback() {
         fallbackCheckbox.state = settings.fallbackToClaude ? .on : .off
         if let fallback = settings.cloudFallbackRoute {
             fallbackCheckbox.isEnabled = true
-            fallbackHelp.stringValue = "Falls back to \(fallback.menuTitle)."
+            let destination = fallback.provider == .fal ? "fal · \(fallback.displayModel)" : fallback.menuTitle
+            let detail = fallback.supportsImages ? "text and attached images" : "text"
+            fallbackHelp.stringValue = "When enabled, a failed local request can send your \(detail) to \(destination). Cloud fees may apply."
         } else {
-            fallbackCheckbox.isEnabled = false
-            fallbackHelp.stringValue = "Add a key under Cloud to enable a fallback."
+            // An existing opt-in can always be withdrawn, even after a key is removed.
+            fallbackCheckbox.isEnabled = settings.fallbackToClaude
+            fallbackHelp.stringValue = "No cloud key is available. Failed requests stay local."
         }
-        serverField.stringValue = settings.lmStudioBaseURL
     }
 
     private func syncCloud() {
@@ -363,6 +370,7 @@ final class ModelsSettingsPane: NSObject, NSTextFieldDelegate {
 
     @objc private func toggleFallback() {
         settings.fallbackToClaude = fallbackCheckbox.state == .on
+        syncFallback()
     }
 
     @objc private func toggleMore() {

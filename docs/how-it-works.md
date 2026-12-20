@@ -18,9 +18,17 @@ Search adds cost and delay, and sends context to a search provider. Review impor
 
 ## Bring your own model
 
-Pick Local or Cloud at the top of Settings. Local runs a model on your Mac through LM Studio. Cloud uses one provider, one API key and one model; the recommended choice is Gemini Flash Lite through OpenRouter.
+Pick Local or Cloud at the top of Settings. Local sends your request to the LM Studio address you configure, which defaults to this Mac. Cloud uses one provider, one API key and one model; the recommended choice is Gemini Flash Lite through OpenRouter.
 
-Keys live in macOS Keychain. No Redraft backend or analytics. Cloud usage is billed separately; results and history stay saved on your Mac.
+Cloud retry is off by default in the source on `main`. It is on by default in [version 0.5.10](https://github.com/madebysan/redraft/releases/tag/v0.5.10). Under **Local**, enable **If the local model fails, use the cloud model** only if you want eligible failures retried with the provider shown there. The retry includes the instruction, selected text and any supported images. Check the destination after changing cloud keys. Cloud fees may apply. Redraft preserves your explicit choice on upgrade. Turn the option off to keep failed requests local.
+
+Keys live in macOS Keychain. Redraft has no backend or analytics.
+
+## History and recovery
+
+History shows the latest 500 results. Older results remain on disk. Switch off **Keep a history** in Settings to stop saving new ones. **Clear History** moves entries into a local recovery folder.
+
+To inspect the archive, open Finder, press ⇧⌘G and enter `~/Library/Application Support/Companion/`. Each `cleared-…` folder contains an earlier history. Treat the contents as private. To remove a recovery copy, quit Redraft and move only the unwanted `cleared-…` folder to Trash. Leave `entries` and `history.json` in place.
 
 ## Permissions, plainly
 

@@ -29,7 +29,11 @@ With nothing selected, Redraft writes something new at the cursor. Add "use web 
 
 ## Privacy
 
-Redraft asks for one permission, Accessibility, to read your selection and copy and paste for you, and only when you call it. Cloud keys stay in the macOS Keychain, and there's no Redraft server or analytics. Web search sends context to a search provider. Redraft checks for updates through [Sparkle](https://sparkle-project.org).
+**Using the [0.5.10 download](https://github.com/madebysan/redraft/releases/tag/v0.5.10)?** Cloud retry defaults to on in this version. To keep failed local requests from going to the cloud, open **Settings → Local** and uncheck **If the local model fails, use the cloud model**.
+
+In the source on `main`, cloud retry defaults to off. Explicit choices carry over. When enabled, an eligible failure can send your instruction, selected text and supported images to the cloud provider shown in Settings.
+
+Redraft uses Accessibility to read your selection and copy and paste when you call it. Cloud keys stay in the macOS Keychain. Web search sends context to a search provider. Redraft checks for updates through [Sparkle](https://sparkle-project.org). [History and recovery](docs/how-it-works.md#history-and-recovery) explains what remains on your Mac after clearing the list.
 
 ## Install
 

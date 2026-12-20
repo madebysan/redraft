@@ -993,10 +993,8 @@ final class UserSettings {
 
     var fallbackToClaude: Bool {
         get {
-            if !defaults.bool(forKey: Keys.hasSetFallbackDefault) {
-                return true
-            }
-            return defaults.bool(forKey: Keys.fallbackToClaude)
+            // Older versions treated a missing preference as permission.
+            defaults.bool(forKey: Keys.hasSetFallbackDefault) && defaults.bool(forKey: Keys.fallbackToClaude)
         }
         set {
             defaults.set(newValue, forKey: Keys.fallbackToClaude)

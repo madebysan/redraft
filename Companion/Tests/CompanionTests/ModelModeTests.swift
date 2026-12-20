@@ -86,6 +86,19 @@ final class ModelModeTests: XCTestCase {
         XCTAssertEqual(settings.cloudProvider, .openRouter)
     }
 
+    func testCloudRetryRequiresAnExplicitChoiceEvenWithAUsableKey() {
+        let (settings, defaults) = makeSettings()
+        settings.modelMode = .local
+        settings.openRouterAPIKey = "test-only"
+        XCTAssertNotNil(settings.cloudFallbackRoute)
+        XCTAssertFalse(settings.fallbackToClaude)
+        settings.fallbackToClaude = true
+        let reopened = UserSettings(defaults: defaults, credentials: CredentialStore(backend: MemoryCredentialBackend()))
+        XCTAssertTrue(reopened.fallbackToClaude)
+        reopened.fallbackToClaude = false
+        XCTAssertFalse(settings.fallbackToClaude)
+    }
+
     func testFallbackPrefersTheCloudChoiceThenTheTestedOpenRouterModel() {
         let (settings, _) = makeSettings()
         XCTAssertNil(settings.cloudFallbackRoute)

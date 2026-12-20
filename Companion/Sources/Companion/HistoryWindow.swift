@@ -45,7 +45,7 @@ final class HistoryWindow: NSWindowController, NSTableViewDataSource, NSTableVie
             stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
         ])
 
-        let help = NSTextField(wrappingLabelWithString: "The latest 500 results. Source text and images are never stored. Turn history off in Settings to stop saving new results.")
+        let help = NSTextField(wrappingLabelWithString: "The latest 500 results appear here. Older results stay on this Mac. Clear History archives them. Turn history off in Settings to stop saving new results.")
         help.font = .systemFont(ofSize: 11)
         help.textColor = .tertiaryLabelColor
         stack.addArrangedSubview(help)
