@@ -3,6 +3,7 @@ import AppKit
 @main
 struct CompanionApp {
     static func main() {
+        NetworkCache.disable()
         // Explicit local configuration command; never print the credential.
         if ProcessInfo.processInfo.arguments.contains("--import-openrouter-key") {
             guard let key = ProcessInfo.processInfo.environment["OPENROUTER_API_KEY"], !key.isEmpty else {

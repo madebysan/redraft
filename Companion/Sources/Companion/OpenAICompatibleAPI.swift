@@ -108,7 +108,8 @@ final class OpenAICompatibleAPI {
             throw APIError.requestFailed(providerName, "HTTP \(httpResponse.statusCode): \(errorBody)")
         }
 
-        return try webSearch ? WebSearch.completion(from: data) : TextCompletion(text: CompletionValidator.openAI(data))
+        return try webSearch ? WebSearch.completion(from: data, request: text)
+            : TextCompletion(text: CompletionValidator.openAI(data, request: text))
     }
 
     private func userContent(text: String, images: [PromptImageAttachment]) -> Any {
