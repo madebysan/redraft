@@ -2,6 +2,23 @@
 
 All notable changes to Redraft (formerly Companion) are documented here.
 
+## [0.5.11] - 2026-12-22
+
+### Security
+
+- Redraft no longer leaves copies of requests in macOS's cache folder. Earlier versions could save a cloud request there, including the API key and the selected text. This version erases what they left the first time it opens.
+
+### Changed
+
+- If a local model fails, Redraft no longer retries with a cloud model unless you turned that on yourself. Settings now says which provider would get your text, and that cloud fees may apply.
+- History explains that older results stay on this Mac and that Clear History archives them.
+
+### Fixed
+
+- Something you copy while Redraft is open is no longer replaced by the older clipboard when you cancel.
+- Text that mentions a tag such as `<think>` is no longer cut short.
+- Copy and paste work on Dvorak and Turkish F keyboard layouts.
+
 ## [0.5.10] - 2026-10-21
 
 ### Changed

@@ -20,7 +20,7 @@ Search adds cost and delay, and sends context to a search provider. Review impor
 
 Pick Local or Cloud at the top of Settings. Local sends your request to the LM Studio address you configure, which defaults to this Mac. Cloud uses one provider, one API key and one model; the recommended choice is Gemini Flash Lite through OpenRouter.
 
-Cloud retry is off by default in the source on `main`. It is on by default in [version 0.5.10](https://github.com/madebysan/redraft/releases/tag/v0.5.10). Under **Local**, enable **If the local model fails, use the cloud model** only if you want eligible failures retried with the provider shown there. The retry includes the instruction, selected text and any supported images. Check the destination after changing cloud keys. Cloud fees may apply. Redraft preserves your explicit choice on upgrade. Turn the option off to keep failed requests local.
+Cloud retry is off by default since version 0.5.11. Earlier versions had it on. Under **Local**, enable **If the local model fails, use the cloud model** only if you want eligible failures retried with the provider shown there. The retry includes the instruction, selected text and any supported images. Check the destination after changing cloud keys. Cloud fees may apply. Redraft preserves your explicit choice on upgrade. Turn the option off to keep failed requests local.
 
 Keys live in macOS Keychain. Redraft has no backend or analytics.
 
@@ -34,6 +34,6 @@ To inspect the archive, open Finder, press ⇧⌘G and enter `~/Library/Applicat
 
 macOS asks you to allow one thing. Here is what Redraft does with it:
 
-- **Accessibility** lets Redraft read the text you selected, open its panel next to it, and press **⌘C** and **⌘V** for you to copy the selection and paste the result. It does this only when you call Redraft. If you cancel, your previous clipboard comes back.
+- **Accessibility** lets Redraft read the text you selected, open its panel next to it, and press **⌘C** and **⌘V** for you to copy the selection and paste the result. It does this only when you call Redraft. If you cancel, your previous clipboard comes back, unless you copied something else in the meantime.
 
 The shortcut works in every app without Input Monitoring, so Redraft doesn't ask for it.

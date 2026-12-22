@@ -5,7 +5,7 @@
 <p>Writing Tools for every Mac, including Intel and macOS 13.<br>
 Select text in any app, type what to change, and it's replaced in place.</p>
 
-<p><strong>Version 0.5.10</strong> · macOS 13+ · Apple Silicon & Intel</p>
+<p><strong>Version 0.5.11</strong> · macOS 13+ · Apple Silicon & Intel</p>
 
 <p>
   <img src="https://img.shields.io/badge/Swift-f05138" alt="Swift">
@@ -29,9 +29,9 @@ With nothing selected, Redraft writes something new at the cursor. Add "use web 
 
 ## Privacy
 
-**Using the [0.5.10 download](https://github.com/madebysan/redraft/releases/tag/v0.5.10)?** Cloud retry defaults to on in this version. To keep failed local requests from going to the cloud, open **Settings → Local** and uncheck **If the local model fails, use the cloud model**.
+**Using 0.5.10 or earlier?** Update to 0.5.11. Earlier versions could save copies of cloud requests, including your API key and the selected text, in a cache file on your Mac. 0.5.11 erases them the first time it opens. If other people or apps can read your files, replace the key too.
 
-In the source on `main`, cloud retry defaults to off. Explicit choices carry over. When enabled, an eligible failure can send your instruction, selected text and supported images to the cloud provider shown in Settings.
+Cloud retry, for when a local model fails, is off unless you turn it on. Explicit choices carry over. When enabled, an eligible failure can send your instruction, selected text and supported images to the cloud provider shown in Settings.
 
 Redraft uses Accessibility to read your selection and copy and paste when you call it. Cloud keys stay in the macOS Keychain. Web search sends context to a search provider. Redraft checks for updates through [Sparkle](https://sparkle-project.org). [History and recovery](docs/how-it-works.md#history-and-recovery) explains what remains on your Mac after clearing the list.
 
