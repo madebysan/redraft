@@ -30,8 +30,8 @@ enum WebSearch {
         var errorDescription: String? { "Web search returned no usable sources. Nothing was inserted. Try a more specific name or an official product link." }
     }
 
-    static func completion(from data: Data) throws -> TextCompletion {
-        let original = try CompletionValidator.openAI(data)
+    static func completion(from data: Data, request: String = "") throws -> TextCompletion {
+        let original = try CompletionValidator.openAI(data, request: request)
         let root = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         let message = (root?["choices"] as? [[String: Any]])?.first?["message"] as? [String: Any]
         let annotations = message?["annotations"] as? [[String: Any]] ?? []

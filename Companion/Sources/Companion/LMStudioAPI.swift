@@ -95,7 +95,7 @@ final class LMStudioAPI {
             throw Self.httpError(status: httpResponse.statusCode, data: data, model: model)
         }
 
-        return try CompletionValidator.openAI(data)
+        return try CompletionValidator.openAI(data, request: text, localServer: true)
     }
 
     private func userContent(text: String, images: [PromptImageAttachment]) -> Any {

@@ -23,7 +23,8 @@ final class TextGrabber {
         let selectedText: String
         let selectedWordCount: Int
         let sourceApp: NSRunningApplication?
-        let savedItems: [NSPasteboardItem]
+        // Set only when Redraft used the clipboard to read the selection.
+        var clipboardBackup: ClipboardBackup? = nil
         var selectionSnapshot: TextSelectionSnapshot? = nil
     }
 
@@ -53,19 +54,12 @@ final class TextGrabber {
         let sourceApp = NSWorkspace.shared.frontmostApplication
         let selectionSnapshot = sourceApp.flatMap { TextSelectionSnapshot.capture(processID: $0.processIdentifier) }
 
-        let pasteboard = NSPasteboard.general
-        let changeCountBefore = pasteboard.changeCount
-
-        // Save original clipboard contents to restore later
-        let savedItems = saveClipboard(pasteboard)
-
         let anchorRect = selectionSnapshot.flatMap { selectedTextBounds(from: $0.element) }
         if let capturedText = selectionSnapshot?.fingerprint.resolvedSelectedText, !capturedText.isEmpty {
             activeSession = RewriteSession(
                 selectedText: capturedText,
                 selectedWordCount: Self.wordCount(in: capturedText),
                 sourceApp: sourceApp,
-                savedItems: savedItems,
                 selectionSnapshot: selectionSnapshot
             )
             CommandPaletteWindowController.shared.show(
@@ -75,13 +69,20 @@ final class TextGrabber {
             return
         }
 
+        // Save original clipboard contents to restore later
+        let pasteboard = NSPasteboard.general
+        let changeCountBefore = pasteboard.changeCount
+        var clipboardBackup = ClipboardBackup(of: pasteboard)
+
         // A caret rectangle does not prove there is no selected text. Confirm an
         // empty/omitted AX result with Copy before the palette can take focus.
-        simulateKeyPress(keyCode: UInt16(kVK_ANSI_C), modifiers: .maskCommand)
+        simulateKeyPress(keyCode: KeyboardLayout.commandKeyCode(for: "c", ansi: kVK_ANSI_C), modifiers: .maskCommand)
 
         // Poll for clipboard change instead of fixed delay (up to 500ms)
         pollClipboardChange(pasteboard: pasteboard, expected: changeCountBefore, attempts: 10, interval: 0.05) { changed in
             guard NSWorkspace.shared.frontmostApplication?.processIdentifier == sourceApp?.processIdentifier else {
+                clipboardBackup.noteCopy(on: pasteboard)
+                clipboardBackup.restore(to: pasteboard)
                 self.isProcessing = false
                 return
             }
@@ -92,8 +93,10 @@ final class TextGrabber {
             let refreshedSnapshot = sourceApp.flatMap { TextSelectionSnapshot.capture(processID: $0.processIdentifier) }
             let selectedText = changed ? (pasteboard.string(forType: .string) ?? "")
                 : (refreshedSnapshot?.fingerprint.resolvedSelectedText ?? "")
+            // Noted this late because some apps write the clipboard more than once per copy.
+            clipboardBackup.noteCopy(on: pasteboard)
             if selectedText.isEmpty, (refreshedSnapshot?.fingerprint.range?.length ?? selectionSnapshot?.fingerprint.range?.length ?? 0) > 0 {
-                self.restoreClipboard(pasteboard, items: savedItems)
+                clipboardBackup.restore(to: pasteboard)
                 self.isProcessing = false
                 self.showErrorNotification("Couldn't read the selected text. Select it again and reopen Redraft.")
                 return
@@ -103,7 +106,7 @@ final class TextGrabber {
                 selectedText: selectedText,
                 selectedWordCount: Self.wordCount(in: selectedText),
                 sourceApp: sourceApp,
-                savedItems: savedItems,
+                clipboardBackup: clipboardBackup,
                 selectionSnapshot: refreshedSnapshot ?? selectionSnapshot
             )
             CommandPaletteWindowController.shared.show(selectedText: selectedText, anchorRect: anchorRect)
@@ -174,9 +177,7 @@ final class TextGrabber {
         activeRewriteTask = nil
         activeRequestID = nil
 
-        if let session = activeSession {
-            restoreClipboard(NSPasteboard.general, items: session.savedItems)
-        }
+        activeSession?.clipboardBackup?.restore(to: NSPasteboard.general)
         activeSession = nil
         onStatusChange?(.done)
         isProcessing = false
@@ -256,7 +257,7 @@ final class TextGrabber {
                         return
                     }
                     self.activeRewriteTask = nil
-                    self.restoreClipboard(NSPasteboard.general, items: session.savedItems)
+                    session.clipboardBackup?.restore(to: NSPasteboard.general)
                     self.activeRequestID = nil
                     self.activeSession = nil
                     self.onStatusChange?(.error(error.localizedDescription))
@@ -331,7 +332,7 @@ final class TextGrabber {
         pasteboard.setString(rewritten, forType: .string)
 
         // Simulate Cmd+V to paste
-        simulateKeyPress(keyCode: UInt16(kVK_ANSI_V), modifiers: .maskCommand)
+        simulateKeyPress(keyCode: KeyboardLayout.commandKeyCode(for: "v", ansi: kVK_ANSI_V), modifiers: .maskCommand)
 
         // The result now belongs on the clipboard, even if the status is dismissed.
         activeSession = nil
@@ -385,29 +386,6 @@ final class TextGrabber {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + interval) {
             self.pollClipboardChange(pasteboard: pasteboard, expected: expected, attempts: attempts - 1, interval: interval, completion: completion)
-        }
-    }
-
-    // Save all clipboard items so we can restore them later
-    private func saveClipboard(_ pasteboard: NSPasteboard) -> [NSPasteboardItem] {
-        var saved: [NSPasteboardItem] = []
-        for item in pasteboard.pasteboardItems ?? [] {
-            let copy = NSPasteboardItem()
-            for type in item.types {
-                if let data = item.data(forType: type) {
-                    copy.setData(data, forType: type)
-                }
-            }
-            saved.append(copy)
-        }
-        return saved
-    }
-
-    // Restore previously saved clipboard contents
-    private func restoreClipboard(_ pasteboard: NSPasteboard, items: [NSPasteboardItem]) {
-        pasteboard.clearContents()
-        if !items.isEmpty {
-            pasteboard.writeObjects(items)
         }
     }
 

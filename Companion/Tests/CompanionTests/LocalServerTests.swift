@@ -23,19 +23,24 @@ final class LocalServerTests: XCTestCase {
     }
 
     func testThinkingTagsNeverReachThePaste() throws {
-        func response(_ content: String, reason: String? = "stop") throws -> Data {
+        func answer(_ content: String, reason: String? = "stop", request: String = "") throws -> String {
             var choice: [String: Any] = ["message": ["content": content]]
             if let reason { choice["finish_reason"] = reason }
-            return try JSONSerialization.data(withJSONObject: ["choices": [choice]])
+            let data = try JSONSerialization.data(withJSONObject: ["choices": [choice]])
+            return try CompletionValidator.openAI(data, request: request, localServer: true)
         }
-        XCTAssertEqual(try CompletionValidator.openAI(response("<think>plan the fix</think>\n\nFixed.")), "Fixed.")
-        XCTAssertEqual(try CompletionValidator.openAI(response("plan the fix</think>\n\nFixed.")), "Fixed.")
-        XCTAssertEqual(try CompletionValidator.openAI(response("Fixed.", reason: nil)), "Fixed.")
-        XCTAssertThrowsError(try CompletionValidator.openAI(response("<think>still thinking", reason: "length"))) { error in
+        XCTAssertEqual(try answer("<think>plan the fix</think>\n\nFixed."), "Fixed.")
+        XCTAssertEqual(try answer("plan the fix</think>\n\nFixed."), "Fixed.")
+        XCTAssertEqual(try answer("Fixed.", reason: nil), "Fixed.")
+        XCTAssertThrowsError(try answer("<think>still thinking", reason: "length")) { error in
             guard case CompletionError.incomplete(let partial) = error else { return XCTFail("Expected incomplete") }
             XCTAssertEqual(partial, "")
         }
-        XCTAssertThrowsError(try CompletionValidator.openAI(response("<think>only thoughts</think>")))
+        XCTAssertThrowsError(try answer("<think>only thoughts</think>"))
+        XCTAssertThrowsError(try answer("<think>never closed"))
+        // Tags the user wrote about stay in the text.
+        let mention = "Close it with </think> before the answer."
+        XCTAssertEqual(try answer(mention, request: mention), mention)
     }
 
     func testStaleModelNameIsExplainedInsteadOfDumpingJSON() async {

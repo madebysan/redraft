@@ -17,14 +17,17 @@ enum CompletionError: LocalizedError {
 }
 
 enum CompletionValidator {
-    static func openAI(_ data: Data) throws -> String {
+    // `request` is the user text that was sent, so tags it mentions aren't mistaken for reasoning.
+    static func openAI(_ data: Data, request: String = "", localServer: Bool = false) throws -> String {
         let root = try object(data)
         let body = root["data"] as? [String: Any] ?? root
         guard let choice = (body["choices"] as? [[String: Any]])?.first,
               let message = choice["message"] as? [String: Any] else { throw CompletionError.invalid }
-        let text = stripReasoning(message["content"] as? String ?? "")
+        let finishReason = choice["finish_reason"] as? String
+        let text = stripReasoning(message["content"] as? String ?? "", request: request,
+            localServer: localServer, truncated: finishReason == "length")
         if let refusal = message["refusal"] as? String, !refusal.isEmpty { throw CompletionError.refused }
-        switch choice["finish_reason"] as? String {
+        switch finishReason {
         case "stop": return try nonempty(text)
         case "length": throw CompletionError.incomplete(text)
         case "content_filter": throw CompletionError.refused
@@ -34,22 +37,27 @@ enum CompletionValidator {
         }
     }
 
-    // Local thinking models (Qwen, DeepSeek R1, LFM) can leak their reasoning into the answer as
-    // <think>…</think>, or as a bare </think> when the chat template opened the tag. Pasting that
-    // into the user's document is never wanted.
-    static func stripReasoning(_ text: String) -> String {
-        var output = text
-        for tag in ["think", "thinking", "reasoning"] {
-            let open = "<\(tag)>", close = "</\(tag)>"
-            while let start = output.range(of: open) {
-                if let end = output.range(of: close, range: start.upperBound..<output.endIndex) {
-                    output.removeSubrange(start.lowerBound..<end.upperBound)
-                } else {
-                    output.removeSubrange(start.lowerBound..<output.endIndex)
-                }
+    // Thinking models (Qwen, DeepSeek R1, LFM) can leak their reasoning ahead of the answer as
+    // <think>…</think>. Pasting that into the user's document is never wanted. Tags anywhere else,
+    // or tags the request itself mentions, are the user's text and stay.
+    private static func stripReasoning(_ text: String, request: String, localServer: Bool, truncated: Bool) -> String {
+        // "/think>" also matches the closing tag inside a JSON payload, where it reads <\/think>.
+        let tags = ["think", "thinking", "reasoning"].filter {
+            !request.contains("<\($0)>") && !request.contains("/\($0)>")
+        }
+        var output = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while let tag = tags.first(where: { output.hasPrefix("<\($0)>") }) {
+            guard let end = output.range(of: "</\(tag)>") else {
+                // Cut off while still thinking: there is no answer. Otherwise it is ordinary text.
+                return localServer || truncated ? "" : output
             }
-            if let end = output.range(of: close) {
-                output.removeSubrange(output.startIndex..<end.upperBound)
+            output = output[end.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard localServer else { return output }
+        // Some local chat templates open the tag themselves, so only the closing one shows up.
+        for tag in tags {
+            if let end = output.range(of: "</\(tag)>"), !output[..<end.lowerBound].contains("<\(tag)>") {
+                return output[end.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
             }
         }
         return output
